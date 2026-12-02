@@ -1,5 +1,7 @@
 # SkyForge
+
 [![PyPI Downloads](https://static.pepy.tech/personalized-badge/skyforge-lang?period=total&units=INTERNATIONAL_SYSTEM&left_color=BLACK&right_color=GREEN&left_text=downloads)](https://pepy.tech/projects/skyforge-lang)
+
 Русскоязычный язык программирования на Python.
 
 - 📖 Документация: https://skyforge-docs.onrender.com
