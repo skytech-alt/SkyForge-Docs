@@ -240,6 +240,12 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
     .badge-ok { padding: 5px 10px; font-size: 12px; }
     .footer { padding: 20px; }
 }
+.md-body h1, .md-body h2, .md-body h3 { margin-top: 20px; margin-bottom: 10px; }
+.md-body h1:first-child { display: none; }
+.md-body pre { margin: 12px 0; }
+.md-body table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+.md-body th, .md-body td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; 
+}
 """
 
 // ================================================================
@@ -312,6 +318,11 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
             });
         });
     }
+    var mdBox = document.getElementById('readme-md');
+    if (mdBox && window.marked) {
+        mdBox.innerHTML = marked.parse(mdBox.textContent);
+    }
+
 })();
 """
 
@@ -783,6 +794,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
     <a href="/дорожная-карта">Дорожная карта</a>
   </div>
 </div>
+<script src="https://jsdelivr.net"></script>
 <script>{{ JS | безопасно }}</script>
 {{ метрика | безопасно }}
 </body>
@@ -3640,7 +3652,7 @@ app.маршрут("/пакеты/<имя>", "GET", функция(з) {
     пусть readme_текст = найденный.получить("readme", "")
     пусть блок_readme = "<h2>Документация</h2><p style='color:#8b93a7'>Автор пока не добавил <code>README.md</code>.</p>"
     если readme_текст != "" {
-        блок_readme = "<h2>Документация и примеры (README)</h2><div class='card' style='background:var(--code-bg);overflow-x:auto'><pre style='margin:0;border:none;padding:0;white-space:pre-wrap'><code>" + экранировать_html(readme_текст) + "</code></pre></div>"
+        блок_readme = "<h2>Документация и примеры (README)</h2><div class='card md-body' id='readme-md'>" + экранировать_html(readme_текст) + "</div>"
     }
 
     пусть контент = "<h1>📦 " + найденный["имя"] + " <span class='badge' style='background:" + цвет + "'>" + статус + "</span></h1>"
