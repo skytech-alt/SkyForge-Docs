@@ -274,7 +274,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
                 out.push(blocks[parseInt(l.replace(/\D/g, ''), 10)]);
                 continue;
             }
-            var h = l.match(/^(#{1,3})\s+(.*)$/);
+            var h = l.trim().match(/^(###|##|#)\s+(.*)$/);
             if (h) {
                 if (inList) { out.push('</ul>'); inList = false; }
                 var tag = 'h' + h[1].length;
@@ -362,6 +362,36 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
             });
         });
     }
+    var rawPkg = document.getElementById('pkg-data');
+    var inpPkg = document.getElementById('pkg-search');
+    if (rawPkg && inpPkg) {
+        var list = JSON.parse(rawPkg.textContent);
+        var res = document.getElementById('pkg-results');
+        var show = document.getElementById('pkg-showcase');
+        var stat = document.getElementById('pkg-search-stat');
+        var btnAll = document.getElementById('pkg-show-all');
+        var esc = function(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
+        var render = function(items) {
+            res.innerHTML = items.map(function(p) {
+                var c = '#8b93a7', b = 'Сообщество';
+                if (p.status === 'banned') { c = '#ff5c7c'; b = 'ЗАБАНЕН'; }
+                else if (p.status === 'trusted') { c = '#3ddc84'; b = 'Проверенный'; }
+                var d = p.desc || '';
+                if (d.length > 100) d = d.slice(0, 100) + '...';
+                return '<a href="/пакеты/' + encodeURIComponent(p.name) + '" class="card" style="display:block;border-color:' + c + '"><h3 style="color:' + c + '">📦 ' + esc(p.name) + '</h3><p style="color:#c8cce0;margin:8px 0 4px">' + esc(d) + '</p><p style="color:#8b93a7;font-size:12px;margin:0">' + esc(p.repo) + ' · ' + p.stars + ' зв. · <span style="color:' + c + '">' + b + '</span></p></a>';
+            }).join('');
+        };
+        inpPkg.addEventListener('input', function() {
+            var q = this.value.toLowerCase().trim();
+            if (!q) { res.style.display = 'none'; show.style.display = 'block'; stat.innerHTML = 'Установка: <code>SkyForge install имя_пакета</code>'; return; }
+            var found = list.filter(function(p) { return p.name.toLowerCase().indexOf(q) !== -1 || (p.desc && p.desc.toLowerCase().indexOf(q) !== -1) || p.repo.toLowerCase().indexOf(q) !== -1; });
+            show.style.display = 'none'; res.style.display = 'grid'; stat.textContent = 'Найдено: ' + found.length;
+            res.innerHTML = found.length === 0 ? '<p style="color:#8b93a7">Ничего не найдено по запросу «' + esc(q) + '».</p>' : '';
+            if (found.length > 0) render(found);
+        });
+        btnAll.addEventListener('click', function() { show.style.display = 'none'; res.style.display = 'grid'; stat.textContent = 'Показаны все пакеты: ' + list.length; render(list); });
+    }
+
 })();
 """
 
@@ -3509,79 +3539,134 @@ app.маршрут("/llms-full.txt", "GET", функция(з) {
 })
 
 // ================================================================
-// КАТАЛОГ ПАКЕТОВ — страница
+// КАТАЛОГ ПАКЕТОВ — поиск + витрина (звёздный / верифицированный / забаненный)
 // ================================================================
 app.маршрут("/пакеты", "GET", функция(з) {
-    если возраст_кэша_реестра() > 3600 {
-        обновить_реестр()
-    }
+    если возраст_кэша_реестра() > 3600 { обновить_реестр() }
 
     пусть пакеты = РЕЕСТР["пакеты"]
+    пусть сегодня = дата_сейчас("%Y-%m-%d")
 
-    пусть карточки_html = ""
-    если пакеты.длина() == 0 {
-        карточки_html = "<p style='color:#8b93a7'>Пакетов пока нет. <a href='/как-создать-пакет'>Создай первый →</a></p>"
-    } иначе {
-        для п в пакеты {
-            пусть запись = проверить_доверие(п["имя"], п["репо"])
-            пусть бан = проверить_бан(п["имя"], п["репо"])
-            пусть цвет = "#8b93a7"
-            пусть бейдж = "Сообщество"
-            если бан != ничего {
-                цвет = "#ff5c7c"
-                бейдж = "ЗАБАНЕН"
-            } иначе если запись != ничего {
-                цвет = "#3ddc84"
-                бейдж = "Проверенный"
+    // 1. Самый звёздный (из незабаненных)
+    пусть топ_звезда = ничего
+    для п в пакеты {
+        если проверить_бан(п["имя"], п["репо"]) != ничего { продолжить }
+        если топ_звезда == ничего или п["звёзд"] > топ_звезда["звёзд"] { топ_звезда = п }
+    }
+
+    // 2. Сегодня верифицированный (или последний из whitelist)
+    пусть вериф_пакет = ничего; пусть вериф_дата = ""; пусть вериф_сегодня = ложь
+    пусть trusted_list = РЕЕСТР["доверенные"]
+    если trusted_list.длина() > 0 {
+        для tr в trusted_list {
+            пусть д = tr.получить("verified_at", tr.получить("added_at", tr.получить("date", "")))
+            если д != "" и д.начало_с(сегодня) {
+                для п в пакеты {
+                    если п["имя"].строчные() == tr.получить("name", "").строчные() {
+                        вериф_пакет = п; вериф_дата = д.подстрока(0, 10); вериф_сегодня = истина; прервать
+                    }
+                }
             }
-
-            пусть описание = п["описание"]
-            если описание.длина() > 100 {
-                описание = описание.подстрока(0, 100) + "..."
+            если вериф_пакет != ничего { прервать }
+        }
+        если вериф_пакет == ничего {
+            пусть i = trusted_list.длина() - 1
+            пока i >= 0 {
+                пусть tr = trusted_list[i]
+                для п в пакеты {
+                    если п["имя"].строчные() == tr.получить("name", "").строчные() {
+                        вериф_пакет = п
+                        пусть д = tr.получить("verified_at", tr.получить("added_at", tr.получить("date", "")))
+                        вериф_дата = д != "" если д.подстрока(0, 10) иначе п["обновлён"].подстрока(0, 10)
+                        прервать
+                    }
+                }
+                если вериф_пакет != ничего { прервать }
+                i -= 1
             }
-
-            карточки_html = карточки_html + "<a href='/пакеты/" + п["имя"] + "' class='card' style='display:block;border-color:" + цвет + "'>"
-            карточки_html = карточки_html + "<h3 style='color:" + цвет + "'>📦 " + п["имя"] + "</h3>"
-            карточки_html = карточки_html + "<p style='color:#c8cce0;margin:8px 0 4px'>" + описание + "</p>"
-            карточки_html = карточки_html + "<p style='color:#8b93a7;font-size:12px;margin:0'>" + п["репо"] + " · " + строка(п["звёзд"]) + " зв. · <span style='color:" + цвет + "'>" + бейдж + "</span></p>"
-            карточки_html = карточки_html + "</a>"
         }
     }
 
-    пусть контент = """
-<h1>📦 Каталог пакетов</h1>
-<p class="subtitle">Пакеты SkyForge с GitHub. Проверенные отмечены зелёным.</p>
+    // 3. Сегодня забаненный (или последний из banned.json)
+    пусть бан_пакет = ничего; пусть бан_дата = ""; пусть бан_сегодня = ложь; пусть бан_причина = ""
+    пусть banned_list = BANNED["banned"]
+    если banned_list.длина() > 0 {
+        для b в banned_list {
+            пусть д = b.получить("banned_at", "")
+            если д != "" и д.начало_с(сегодня) {
+                для п в пакеты {
+                    если п["имя"].строчные() == b.получить("name", "").строчные() {
+                        бан_пакет = п; бан_дата = д.подстрока(0, 10); бан_сегодня = истина; бан_причина = b.получить("reason", ""); прервать
+                    }
+                }
+            }
+            если бан_пакет != ничего { прервать }
+        }
+        если бан_пакет == ничего {
+            пусть j = banned_list.длина() - 1
+            пока j >= 0 {
+                пусть b = banned_list[j]
+                для п в пакеты {
+                    если п["имя"].строчные() == b.получить("name", "").строчные() {
+                        бан_пакет = п; бан_причина = b.получить("reason", "")
+                        пусть д = b.получить("banned_at", "")
+                        если д != "" { бан_дата = д.подстрока(0, 10) }
+                        прервать
+                    }
+                }
+                если бан_пакет != ничего { прервать }
+                j -= 1
+            }
+        }
+    }
 
-<div class="card" style="border-color:#8b6cff;background:linear-gradient(135deg,rgba(139,108,255,0.08),transparent)">
-<p style="font-size:16px;margin:0"><strong>Установка одной командой</strong></p>
-<pre style="margin:12px 0 0"><code>SkyForge install имя_пакета</code></pre>
-</div>
+    // Сборка 3 карточек витрины
+    пусть витрина_html = ""
+    если топ_звезда != ничего {
+        пусть опис1 = топ_звезда["описание"]
+        если опис1.длина() > 90 { опис1 = опис1.подстрока(0, 90) + "..." }
+        если опис1 == "" { опис1 = "Лидер по звёздам на GitHub." }
+        витрина_html = витрина_html + "<a href='/пакеты/" + топ_звезда["имя"] + "' class='card' style='display:block;border-color:#ffd700'><div style='font-size:11px;font-weight:700;color:#ffd700;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px'>⭐ Самый звёздный</div><h3 style='color:#fff;margin:0'>📦 " + топ_звезда["имя"] + "</h3><p style='color:#c8cce0;margin:8px 0 6px;font-size:13.5px'>" + экранировать_html(опис1) + "</p><p style='color:#8b93a7;font-size:12px;margin:0'>" + топ_звезда["репо"] + " · <strong style='color:#ffd700'>" + строка(топ_звезда["звёзд"]) + " ⭐</strong></p></a>"
+    }
+    если вериф_пакет != ничего {
+        пусть метка_в = вериф_сегодня если "✅ Верифицирован сегодня" иначе "✅ Верифицирован · " + вериф_дата
+        пусть опис2 = вериф_пакет["описание"]
+        если опис2.длина() > 90 { опис2 = опис2.подстрока(0, 90) + "..." }
+        если опис2 == "" { опис2 = "Проверен автором SkyForge." }
+        витрина_html = витрина_html + "<a href='/пакеты/" + вериф_пакет["имя"] + "' class='card' style='display:block;border-color:#3ddc84'><div style='font-size:11px;font-weight:700;color:#3ddc84;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px'>" + метка_в + "</div><h3 style='color:#3ddc84;margin:0'>📦 " + вериф_пакет["имя"] + "</h3><p style='color:#c8cce0;margin:8px 0 6px;font-size:13.5px'>" + экранировать_html(опис2) + "</p><p style='color:#8b93a7;font-size:12px;margin:0'>" + вериф_пакет["репо"] + " · " + строка(вериф_пакет["звёзд"]) + " зв.</p></a>"
+    }
+    если бан_пакет != ничего {
+        пусть метка_б = бан_сегодня если "🚫 Забанен сегодня" иначе "🚫 Забанен · " + бан_дата
+        пусть опис3 = бан_причина != "" если бан_причина иначе бан_пакет["описание"]
+        если опис3.длина() > 90 { опис3 = опис3.подстрока(0, 90) + "..." }
+        если опис3 == "" { опис3 = "Вредоносный пакет заблокирован." }
+        витрина_html = витрина_html + "<a href='/пакеты/" + бан_пакет["имя"] + "' class='card' style='display:block;border-color:#ff5c7c'><div style='font-size:11px;font-weight:700;color:#ff5c7c;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px'>" + метка_б + "</div><h3 style='color:#ff5c7c;margin:0'>📦 " + бан_пакет["имя"] + "</h3><p style='color:#c8cce0;margin:8px 0 6px;font-size:13.5px'>" + экранировать_html(опис3) + "</p><p style='color:#8b93a7;font-size:12px;margin:0'>" + бан_пакет["репо"] + " · 😈 Посмеяться →</p></a>"
+    }
 
-<div class="grid">
-""" + карточки_html + """
-</div>
+    // JSON-индекс пакетов в скрытом textarea для мгновенного поиска
+    пусть индекс_поиска = []
+    для п в пакеты {
+        пусть ст = "community"
+        если проверить_бан(п["имя"], п["репо"]) != ничего { ст = "banned" }
+        иначе если проверить_доверие(п["имя"], п["репо"]) != ничего { ст = "trusted" }
+        индекс_поиска.добавить_в_конец({"name": п["имя"], "repo": п["репо"], "desc": п["описание"], "stars": п["звёзд"], "status": ст})
+    }
+    пусть json_данные = экранировать_html(json_создать(индекс_поиска))
 
-<h2>Что значит статус</h2>
-<div class="card" style="border-color:#3ddc84">
-<p style="margin:0"><strong style="color:#3ddc84">✅ Проверенный</strong> — пакет вручную проверен автором SkyForge и внесён в whitelist. Можно устанавливать смело.</p>
-</div>
-<div class="card">
-<p style="margin:0"><strong style="color:#8b93a7">Сообщество</strong> — пакет от стороннего разработчика. Не проверен. Устанавливайте на свой риск, читайте код перед использованием.</p>
-</div>
+    пусть контент = "<h1>📦 Каталог пакетов</h1><p class='subtitle'>Всего в реестре: <strong>" + строка(пакеты.длина()) + "</strong> пакетов. Введи название, автора или ключевое слово.</p>"
+    контент = контент + "<div class='card' style='border-color:#8b6cff;background:linear-gradient(135deg,rgba(139,108,255,0.08),transparent);padding:20px'><input id='pkg-search' type='text' placeholder='🔍 Найти пакет (например: exe, telegram, парсер, web...)' autocomplete='off' style='width:100%;background:var(--code-bg);border:1px solid var(--border);color:var(--text);padding:12px 16px;border-radius:8px;font-size:15px;outline:none;font-family:inherit'><div style='display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12.5px;color:#8b93a7'><span id='pkg-search-stat'>Установка: <code>SkyForge install имя_пакета</code></span><button id='pkg-show-all' style='background:none;border:none;color:#a592ff;cursor:pointer;font-family:inherit;font-size:12.5px;text-decoration:underline'>Показать все (" + строка(пакеты.длина()) + ")</button></div></div>"
+    контент = контент + "<div id='pkg-results' class='grid' style='display:none'></div>"
+    контент = контент + "<div id='pkg-showcase'><h2 style='margin-top:28px'>✨ Избранное</h2><div class='grid'>" + витрина_html + "</div></div>"
+    контент = контент + "<textarea id='pkg-data' style='display:none'>" + json_данные + "</textarea>"
+    контент = контент + "<h2>Что значит статус</h2><div class='card' style='border-color:#3ddc84'><p style='margin:0'><strong style='color:#3ddc84'>✅ Проверенный</strong> — пакет вручную проверен автором SkyForge и внесён в whitelist. Можно устанавливать смело.</p></div>"
+    контент = контент + "<div class='card'><p style='margin:0'><strong style='color:#8b93a7'>Сообщество</strong> — пакет от стороннего разработчика. Не проверен. Устанавливайте на свой риск, читайте код перед использованием.</p></div>"
+    контент = контент + "<h2>Создать свой пакет</h2><p>Любой может опубликовать пакет — достаточно создать репозиторий на GitHub с манифестом <code>package.skf</code> и добавить топик <code>skyforge-package</code>. Через час пакет появится в каталоге автоматически.</p>"
+    контент = контент + "<div style='text-align:center;margin:32px 0'><a href='/как-создать-пакет' style='display:inline-block;background:#8b6cff;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600'>📘 Как создать пакет →</a></div>"
+    контент = контент + "<div style='text-align:center;margin:8px 0 0'><a href='/лидерборд' style='color:#a592ff;font-weight:600'>🏆 Посмотреть лидерборд авторов →</a></div>"
 
-<h2>Создать свой пакет</h2>
-<p>Любой может опубликовать пакет — достаточно создать репозиторий на GitHub с манифестом <code>package.skf</code> и добавить топик <code>skyforge-package</code>. Через час пакет появится в каталоге автоматически.</p>
-
-<div style="text-align:center;margin:32px 0">
-  <a href="/как-создать-пакет" style="display:inline-block;background:#8b6cff;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">📘 Как создать пакет →</a>
-</div>
-
-<div style="text-align:center;margin:8px 0 0">
-  <a href="/лидерборд" style="color:#a592ff;font-weight:600">🏆 Посмотреть лидерборд авторов →</a>
-</div>
-"""
     вернуть страница("Пакеты", "/пакеты", контент)
 })
+
 
 // ================================================================
 // СТРАНИЦА ОТДЕЛЬНОГО ПАКЕТА
