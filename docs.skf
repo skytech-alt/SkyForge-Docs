@@ -1322,6 +1322,10 @@ app.<span class="fn">запустить</span>(<span class="num">8000</span>)</c
     <p style='color:var(--muted);font-size:13.5px;margin:0 0 10px'>«Создать свой пакет оказалось делом трёх минут: залил <code>.skf</code>-файл, добавил топик <code>skyforge-package</code> — и модуль уже в каталоге и лидерборде».</p>
     <a href='https://x.com' target='_blank' style='font-size:13px'>Оставить свой отзыв в X →</a>
   </div>
+  <div class='card' style='border-color:#3ddc84;margin:0'>
+    <div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:8px'><strong>✨ Gemini</strong><span class='badge'>Google AI</span></div>
+    <p style='color:var(--muted);font-size:13.5px;margin:0'>«Редкий случай, когда язык с кириллическим синтаксисом — не просто мем, а рабочий инструмент: весь этот сайт на 25+ страниц с учебником и сертификатами крутится на самом SkyForge, а <code>AutoREST</code> поднимает API и админку с одной строчки схемы».</p>
+  </div>
 </div>
 
 <h2>Что нового</h2>
