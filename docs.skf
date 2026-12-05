@@ -490,8 +490,8 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
             ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 2; ctx.strokeRect(46, 46, w - 92, h - 92);
             ctx.fillStyle = '#a592ff'; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center';
             ctx.fillText('SKYFORGE ACADEMY · СЕРТИФИКАТ', w / 2, 130);
-            ctx.fillStyle = '#ffffff'; ctx.font = 'bold 54px sans-serif';
-            ctx.fillText('ПОДТВЕРЖДЕНИЕ УСПЕШНОГО ПРОХОЖДЕНИЯ', w / 2, 210);
+            ctx.fillStyle = '#ffffff'; ctx.font = 'bold 42px sans-serif';
+            ctx.fillText('СЕРТИФИКАТ ОБ ОКОНЧАНИИ КУРСА', w / 2, 210);
             ctx.fillStyle = '#8b93a7'; ctx.font = '26px sans-serif';
             ctx.fillText('Настоящим удостоверяется, что', w / 2, 285);
             var student = (cName.value.trim() || 'Разработчик SkyForge');
