@@ -253,6 +253,50 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
 // ================================================================
 пусть JS = """
 (function(){
+    var raw = document.getElementById('readme-raw');
+    var mdBox = document.getElementById('readme-md');
+    if (raw && mdBox) {
+        var esc = function(s) {
+            return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        };
+        var blocks = [];
+        var txt = raw.value.replace(/\r\n/g, '\n');
+        txt = txt.replace(/```[^\n]*\n([\s\(\S\)]*?)```/g, function(_, code) {
+            blocks.push('<pre><code>' + esc(code.replace(/\n$/, '')) + '</code></pre>');
+            return '\n@@BLOCK_' + (blocks.length - 1) + '@@\n';
+        });
+        var lines = txt.split('\n');
+        var out = [], inList = false;
+        for (var i = 0; i < lines.length; i++) {
+            var l = lines[i];
+            if (/^@@BLOCK_\d+@@$/.test(l.trim())) {
+                if (inList) { out.push('</ul>'); inList = false; }
+                out.push(blocks[parseInt(l.replace(/\D/g, ''), 10)]);
+                continue;
+            }
+            var h = l.match(/^(#{1,3})\s+(.*)$/);
+            if (h) {
+                if (inList) { out.push('</ul>'); inList = false; }
+                var tag = 'h' + h[1].length;
+                out.push('<' + tag + '>' + esc(h[2]) + '</' + tag + '>');
+                continue;
+            }
+            var li = l.match(/^-\s+(.*)$/);
+            if (li) {
+                if (!inList) { out.push('<ul>'); inList = true; }
+                out.push('<li>' + esc(li[1]) + '</li>');
+                continue;
+            }
+            if (inList) { out.push('</ul>'); inList = false; }
+            if (l.trim() !== '') out.push('<p>' + esc(l) + '</p>');
+        }
+        if (inList) out.push('</ul>');
+        var html = out.join('\n')
+            .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+            .replace(/`([^`]+)`/g, '<code>$1</code>');
+        mdBox.style.whiteSpace = 'normal';
+        mdBox.innerHTML = html;
+    }
     document.querySelectorAll('pre').forEach(function(pre){
         if (pre.querySelector('.copy-btn')) return;
         var btn = document.createElement('button');
@@ -318,13 +362,9 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
             });
         });
     }
-    var mdBox = document.getElementById('readme-md');
-    if (mdBox && window.marked) {
-        mdBox.innerHTML = marked.parse(mdBox.textContent);
-    }
-
 })();
 """
+
 
 // ================================================================
 // Навигация
@@ -3652,9 +3692,8 @@ app.маршрут("/пакеты/<имя>", "GET", функция(з) {
     пусть readme_текст = найденный.получить("readme", "")
     пусть блок_readme = "<h2>Документация</h2><p style='color:#8b93a7'>Автор пока не добавил <code>README.md</code>.</p>"
     если readme_текст != "" {
-        блок_readme = "<h2>Документация и примеры (README)</h2><div class='card md-body' id='readme-md'>" + экранировать_html(readme_текст) + "</div>"
+        блок_readme = "<h2>Документация и примеры (README)</h2><textarea id='readme-raw' style='display:none'>" + экранировать_html(readme_текст) + "</textarea><div class='card md-body' id='readme-md' style='white-space:pre-wrap'></div>"
     }
-
     пусть контент = "<h1>📦 " + найденный["имя"] + " <span class='badge' style='background:" + цвет + "'>" + статус + "</span></h1>"
     контент = контент + "<p class='subtitle'>" + экранировать_html(описание) + "</p>" + блок_автора + блок_установки + блок_заметки
     контент = контент + "<h2>Статус</h2><div class='card' style='border-color:" + цвет + "'><p style='margin:0'><strong style='color:" + цвет + "'>" + статус + "</strong> — " + описание_статуса + "</p></div>"
