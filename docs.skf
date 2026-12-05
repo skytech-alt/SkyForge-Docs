@@ -476,6 +476,46 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
         });
         updTB();
     }
+    var cCanvas = document.getElementById('cert-canvas');
+    var cName = document.getElementById('cert-name');
+    var cBtn = document.getElementById('cert-btn');
+    if (cCanvas && cName && cBtn) {
+        var drawCert = function() {
+            var ctx = cCanvas.getContext('2d');
+            var w = 1200, h = 800;
+            var g = ctx.createLinearGradient(0, 0, w, h);
+            g.addColorStop(0, '#0e1017'); g.addColorStop(1, '#1a1635');
+            ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = '#8b6cff'; ctx.lineWidth = 6; ctx.strokeRect(32, 32, w - 64, h - 64);
+            ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 2; ctx.strokeRect(46, 46, w - 92, h - 92);
+            ctx.fillStyle = '#a592ff'; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('SKYFORGE ACADEMY · СЕРТИФИКАТ', w / 2, 130);
+            ctx.fillStyle = '#ffffff'; ctx.font = 'bold 54px sans-serif';
+            ctx.fillText('ПОДТВЕРЖДЕНИЕ УСПЕШНОГО ПРОХОЖДЕНИЯ', w / 2, 210);
+            ctx.fillStyle = '#8b93a7'; ctx.font = '26px sans-serif';
+            ctx.fillText('Настоящим удостоверяется, что', w / 2, 285);
+            var student = (cName.value.trim() || 'Разработчик SkyForge');
+            ctx.fillStyle = '#3ddc84'; ctx.font = 'bold 62px sans-serif';
+            ctx.fillText(student, w / 2, 375);
+            ctx.fillStyle = '#c8cce0'; ctx.font = '26px sans-serif';
+            ctx.fillText('успешно освоил(а) полный 10-главный курс программирования', w / 2, 455);
+            ctx.fillText('на русскоязычном языке SkyForge (от основ до REST API)', w / 2, 495);
+            ctx.fillStyle = '#ffd700'; ctx.font = 'bold 24px monospace';
+            ctx.fillText('★ 10 / 10 ГЛАВ ВЫПОЛНЕНО · SKYFORGE v1.1.1 ★', w / 2, 575);
+            var dt = new Date().toLocaleDateString('ru-RU');
+            ctx.fillStyle = '#8b93a7'; ctx.font = '22px sans-serif';
+            ctx.fillText('Дата выдачи: ' + dt + '   |   https://onrender.com', w / 2, 690);
+        };
+        cName.addEventListener('input', drawCert);
+        cBtn.addEventListener('click', function() {
+            drawCert();
+            var a = document.createElement('a');
+            a.download = 'skyforge-certificate.png';
+            a.href = cCanvas.toDataURL('image/png');
+            a.click();
+        });
+        drawCert();
+    }
 })();
 """
 
