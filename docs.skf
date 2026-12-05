@@ -516,6 +516,44 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
         });
         drawCert();
     }
+    var isLB = location.pathname.indexOf('%D0%BB%D0%B8%D0%B4%D0%B5%D1%80%D0%B1%D0%BE%D1%80%D0%B4') !== -1 || location.pathname.indexOf('лидерборд') !== -1;
+    var pioneerRank = 0;
+    document.querySelectorAll('tr, .card').forEach(function(el) {
+        var txt = el.textContent || '';
+        if (txt.indexOf('очков') === -1 || el.querySelector('.sf-author-badges')) return;
+        if (el.querySelectorAll('.card').length > 0) return;
+        var mPts = txt.match(/([0-9]+)[ ]*очков/);
+        var mPkg = txt.match(/📦[ ]*([0-9]+)/);
+        var mVer = txt.match(/✅[ ]*([0-9]+)/);
+        var pts = mPts ? parseInt(mPts[1], 10) : 0;
+        var pkgs = mPkg ? parseInt(mPkg[1], 10) : 0;
+        var vers = mVer ? parseInt(mVer[1], 10) : 0;
+        var isCreator = txt.indexOf('skytech-alt') !== -1;
+        var list = [];
+        if (isCreator) list.push(['👑 Создатель', '#ffd700']);
+        if (!isCreator && pkgs >= 1 && isLB && pioneerRank < 5) { pioneerRank++; list.push(['🏅 Early Pioneer #' + pioneerRank, '#ff9f43']); }
+        if (pkgs >= 20) list.push(['🏭 Фабрика кода', '#00d2d3']);
+        else if (pkgs >= 5) list.push(['🚀 Пакетный магнат', '#8b6cff']);
+        else if (pkgs >= 1) list.push(['📦 Первый релиз', '#3ddc84']);
+        if (vers >= 5) list.push(['🛡️ Страж качества', '#1e90ff']);
+        else if (vers >= 1) list.push(['✅ Проверенный автор', '#2ed573']);
+        if (pts >= 5000) list.push(['💎 Легенда SkyForge', '#70a1ff']);
+        else if (pts >= 500) list.push(['⭐ Мастер реестра', '#a592ff']);
+        if (txt.indexOf('🥇') !== -1 || txt.indexOf('🥈') !== -1 || txt.indexOf('🥉') !== -1) list.push(['🔥 Топ-3 автора', '#ff6b81']);
+        if (list.length > 0) {
+            var box = document.createElement('div');
+            box.className = 'sf-author-badges';
+            box.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin-top:6px';
+            list.forEach(function(b) {
+                var s = document.createElement('span');
+                s.textContent = b[0];
+                s.style.cssText = 'font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);color:' + b[1];
+                box.appendChild(s);
+            });
+            var target = el.querySelector('h3, strong, a') || el;
+            target.parentNode.insertBefore(box, target.nextSibling);
+        }
+    });
 })();
 """
 
@@ -1011,6 +1049,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
 // Шаблон страницы
 // ================================================================
 функция страница(заголовок, путь, содержимое, мета_описание = "") {
+    если путь == "/лидерборд" { содержимое = содержимое + витрина_бейджей() }
     содержимое = содержимое.заменить("{{ репо }}", РЕПО)
     содержимое = содержимое.заменить("{{ пипи }}", ПИПИ)
     содержимое = содержимое.заменить("{{ версия }}", ВЕРСИЯ)
@@ -4360,6 +4399,29 @@ SkyForge install my-package --trust</code></pre>
 // ================================================================
 // ЛИДЕРБОРД — страница (исправленная версия)
 // ================================================================
+функция витрина_бейджей() {
+    пусть б = [
+        ["👑 Создатель", "#ffd700", "Основатель и главный разработчик языка SkyForge"],
+        ["🏅 Early Pioneer", "#ff9f43", "Первые 5 разработчиков сообщества, опубликовавших пакет"],
+        ["📦 Первый релиз", "#3ddc84", "Опубликован 1-й пакет с топиком skyforge-package"],
+        ["🚀 Пакетный магнат", "#8b6cff", "Опубликовано 5 и более пакетов в реестре"],
+        ["🏭 Фабрика кода", "#00d2d3", "Опубликовано 20 и более пакетов"],
+        ["✅ Проверенный автор", "#2ed573", "Хотя бы 1 пакет прошёл ручную проверку безопасности"],
+        ["🛡️ Страж качества", "#1e90ff", "5 и более проверенных пакетов без нарушений"],
+        ["🔥 Топ-3 автора", "#ff6b81", "Входит в тройку лидеров рейтинга SkyForge"],
+        ["⭐ Мастер реестра", "#a592ff", "Набрано от 500 очков в рейтинге авторов"],
+        ["💎 Легенда SkyForge", "#70a1ff", "Набрано от 5000 очков в рейтинге авторов"]
+    ]
+    пусть html = "<div class='card' style='margin-top:28px;border-color:#8b6cff'><h2 style='margin-top:0'>🎖️ Система бейджей и достижений</h2>"
+    html = html + "<p style='color:var(--muted);font-size:14px'>Бейджи выдаются автоматически на основе активности в GitHub-реестре и отображаются рядом с ником автора:</p>"
+    html = html + "<div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:12px'>"
+    для x в б {
+        html = html + "<div style='background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:10px 12px'>"
+        html = html + "<span style='display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:700;background:rgba(255,255,255,0.06);color:" + x[1] + "'>" + x[0] + "</span>"
+        html = html + "<div style='font-size:12.5px;color:var(--muted);margin-top:6px'>" + x[2] + "</div></div>"
+    }
+    вернуть html + "</div></div>"
+}
 app.маршрут("/лидерборд", "GET", функция(з) {
     пусть данные = получить_лидерборд()
 
