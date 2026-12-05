@@ -373,7 +373,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
 }
 
 пусть РЕЕСТР_URL = "https://api.github." + "com/search/repositories?q=" + url_кодировать("topic:skyforge-package") + "&sort=stars&order=desc&per_page=100"
-пусть WHITELIST_URL = "https://skyforge-docs." + "https://onrender.com"
+пусть WHITELIST_URL = "https://skyforge-docs." + "onrender.com/trusted.json"
 
 функция загрузить_readme(репо, ветка) {
     если ветка == "" или ветка == ничего {
