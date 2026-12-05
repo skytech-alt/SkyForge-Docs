@@ -190,6 +190,13 @@
     для_учителей = для_учителей + "<p>Этот учебник полностью открыт и бесплатен. Ученикам не нужно устанавливать сложные IDE или знать английский язык — все задания из глав 1–9 выполняются прямо в браузерном плейграунде с телефона или школьного ПК.</p>"
     для_учителей = для_учителей + "<p style='margin:0'>Исходный текст учебника доступен в репозитории в файле <code>textbook.skf</code> — вы можете свободно адаптировать его под свою учебную программу.</p></div>"
 
-    вернуть шапка + оглавление + получить_учебник_часть_1() + получить_учебник_часть_2() + для_учителей
+    пусть серт = "<div id='cert-box' class='card' style='border-color:#ffd700;background:linear-gradient(135deg,rgba(255,215,0,0.08),rgba(139,108,255,0.08));margin-top:28px'>"
+    серт = серт + "<h3 style='color:#ffd700;margin-top:0'>🏆 Именной сертификат об окончании курса</h3>"
+    серт = серт + "<p id='cert-status' style='color:#c8cce0'>Пройди все 10 глав учебника (или открой предпросмотр), чтобы сгенерировать именной PNG-сертификат для резюме и соцсетей.</p>"
+    серт = серт + "<div style='display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0'>"
+    серт = серт + "<input id='cert-name' type='text' placeholder='Твоё имя и фамилия (или ник)' style='flex:1;min-width:220px;background:var(--code-bg);color:#fff;border:1px solid var(--border);padding:10px 14px;border-radius:8px;font-size:14px'>"
+    серт = серт + "<button type='button' id='cert-btn' style='background:#ffd700;color:#0e1017;border:none;padding:10px 18px;border-radius:8px;font-weight:700;cursor:pointer;font-size:14px'>🎨 Скачать сертификат (PNG)</button></div>"
+    серт = серт + "<canvas id='cert-canvas' width='1200' height='800' style='width:100%;max-width:720px;border-radius:10px;border:1px solid var(--border);margin-top:12px;display:block'></canvas></div>"
+    вернуть шапка + оглавление + получить_учебник_часть_1() + получить_учебник_часть_2() + серт + для_учителей
 }
 
