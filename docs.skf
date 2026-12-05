@@ -1303,7 +1303,14 @@ app.<span class="fn">запустить</span>(<span class="num">8000</span>)</c
 
 """ + блок_лидеров + """
 
-<h2>💬 Что говорят о SkyForge</h2>
+<h2>💬 Слово создателя и отзывы о SkyForge</h2>
+<div class='card' style='border-color:#ffd700;background:linear-gradient(135deg,rgba(255,215,0,0.08),rgba(139,108,255,0.06));margin:14px 0 16px'>
+  <div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px'>
+    <strong>👑 skytech-alt</strong>
+    <span class='badge' style='border-color:#ffd700;color:#ffd700'>Создатель SkyForge</span>
+  </div>
+  <p style='color:#fff;font-size:14.5px;line-height:1.65;margin:0'>«Для меня большая честь вносить вклад в цифровой и отечественный мир. Мне не платят, не заставляют, я делаю это сам, добровольно. Процесс создания языка был очень долгим и муторным, но у меня получилось. Шаг за шагом создавая новое, я получал лишь ошибки на экране. Бывало, хотел опустить руки и бросить проект, но я шёл вперёд. Совет, который я вам хочу дать — <strong>Делай, представляя результат реальным</strong>».</p>
+</div>
 <div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin:14px 0 24px'>
   <div class='card' style='border-color:#8b6cff;margin:0'>
     <div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:8px'><strong>🤖 Grok (@grok)</strong><span class='badge'>xAI</span></div>
