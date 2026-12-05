@@ -438,6 +438,18 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
         });
         buildAR();
     }
+    document.querySelectorAll('.tr-tab').forEach(function(b){
+        b.addEventListener('click', function(){
+            var id = this.dataset.t;
+            document.querySelectorAll('.tr-tab').forEach(function(x){
+                x.style.background = 'var(--panel-2)'; x.style.color = 'var(--text)'; x.style.borderColor = 'var(--border)';
+            });
+            this.style.background = '#8b6cff'; this.style.color = '#fff'; this.style.borderColor = '#8b6cff';
+            document.querySelectorAll('.tr-pane').forEach(function(p){
+                p.style.display = (p.id === 'tr-' + id) ? 'block' : 'none';
+            });
+        });
+    });
 })();
 """
 
@@ -452,6 +464,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
         ["/установка", "Установка"],
         ["/быстрый-старт", "Быстрый старт"],
         ["/ai", "🤖 SkyForge + ИИ"],
+        ["/переводчик", "🔄 С других языков"],
     ]],
     ["Язык", [
         ["/синтаксис", "Синтаксис"],
@@ -1621,6 +1634,56 @@ app.<span class="fn">запустить</span>(<span class="num">8000</span>)</c
     вернуть страница("Быстрый старт", "/быстрый-старт", контент)
 })
 
+app.маршрут("/переводчик", "GET", функция(з) {
+    пусть вкладки = [
+        ["py", "🐍 Из Python", [
+            ["Переменные и вывод", "x = 10\nname = 'Алиса'\nprint(f'Привет, {name}!')", "пусть x = 10\nпусть name = \"Алиса\"\nлог(\"Привет, {name}!\")"],
+            ["Функции и лямбды", "def add(a, b=1):\n    return a + b\ndouble = lambda x: x * 2", "функция add(a, b = 1) {\n    вернуть a + b\n}\nпусть double = функ(x) { вернуть x * 2 }"],
+            ["Условия и циклы", "if x > 0:\n    for i in range(5):\n        print(i)", "если x > 0 {\n    для i от 0 до 5 {\n        лог(i)\n    }\n}"],
+            ["Классы", "class User:\n    def __init__(self, name):\n        self.name = name", "класс User {\n    функция инициализация(name) {\n        это.name = name\n    }\n}"],
+            ["Исключения", "try:\n    risky()\nexcept Exception as e:\n    print(e)", "попробовать {\n    risky()\n} поймать e {\n    лог(e)\n}"]
+        ]],
+        ["js", "🟨 Из JavaScript", [
+            ["Переменные и вывод", "let x = 10;\nconst name = 'Алиса';\nconsole.log(`Привет, ${name}!`);", "пусть x = 10\nпусть name = \"Алиса\"\nлог(\"Привет, {name}!\")"],
+            ["Функции и стрелки", "function sum(a, b = 1) {\n  return a + b;\n}\nconst sq = x => x * x;", "функция sum(a, b = 1) {\n    вернуть a + b\n}\nпусть sq = функ(x) { вернуть x * x }"],
+            ["Массивы (map / filter)", "const res = nums\n  .filter(x => x % 2 === 0)\n  .map(x => x * 10);", "пусть res = nums\n    .фильтр(функ(x) { вернуть x % 2 == 0 })\n    .карта(функ(x) { вернуть x * 10 })"],
+            ["Классы", "class Car {\n  constructor(model) { this.model = model; }\n}", "класс Car {\n    функция инициализация(model) { это.model = model }\n}"],
+            ["Async / await", "async function load(url) {\n  const r = await fetch(url);\n  return r;\n}", "асинхронно функция load(url) {\n    пусть r = ждать http_запрос(url)\n    вернуть r\n}"]
+        ]],
+        ["cpp", "⚙️ Из C++ / C#", [
+            ["Переменные и вывод", "int x = 10;\nstring name = \"Алиса\";\ncout << name << endl;", "пусть x = 10\nпусть name = \"Алиса\"\nлог(name)"],
+            ["Функции с типами", "int sum(int a, int b) {\n    return a + b;\n}", "функция sum(a: целое, b: целое) -> целое {\n    вернуть a + b\n}"],
+            ["Циклы", "for (int i = 0; i < 10; i += 2) {\n    cout << i;\n}", "для i от 0 до 10 шаг 2 {\n    лог(i)\n}"],
+            ["Наследование", "class Dog : public Animal {\npublic:\n    void bark() { }\n};", "класс Dog наследник Animal {\n    функция bark() { }\n}"],
+            ["Switch / Match", "switch (x) {\n  case 1: break;\n  default: break;\n}", "совпадает x {\n    случай 1 { }\n    иначе { }\n}"]
+        ]],
+        ["1c", "🏢 Из 1С:Предприятие", [
+            ["Переменные и вывод", "Перем х;\nх = 10;\nСообщить(\"Значение: \" + х);", "пусть х = 10\nлог(\"Значение: \" + х)"],
+            ["Функции", "Функция Сумма(А, Б = 1)\n    Возврат А + Б;\nКонецФункции", "функция Сумма(А, Б = 1) {\n    вернуть А + Б\n}"],
+            ["Условия", "Если х > 0 Тогда\n    Сообщить(\"Плюс\");\nИначе\n    Сообщить(\"Минус\");\nКонецЕсли;", "если х > 0 {\n    лог(\"Плюс\")\n} иначе {\n    лог(\"Минус\")\n}"],
+            ["Циклы", "Для Индекс = 0 По 9 Цикл\n    Сообщить(Индекс);\nКонецЦикла;", "для Индекс от 0 до 10 {\n    лог(Индекс)\n}"],
+            ["Попытка / Исключение", "Попытка\n    ВызватьИсключение \"Ошибка\";\nИсключение\n    Сообщить(ОписаниеОшибки());\nКонецПопытки;", "попробовать {\n    бросить \"Ошибка\"\n} поймать e {\n    лог(e)\n}"]
+        ]]
+    ]
+    пусть кнопки = ""; пусть панели = ""; пусть idx = 0
+    для вкл в вкладки {
+        пусть id = вкл[0]; пусть назв = вкл[1]; пусть пары = вкл[2]
+        пусть акт_кн = idx == 0 если "background:#8b6cff;color:#fff;border-color:#8b6cff" иначе "background:var(--panel-2);color:var(--text);border-color:var(--border)"
+        кнопки = кнопки + "<button type='button' class='tr-tab' data-t='" + id + "' style='" + акт_кн + ";border:1px solid;padding:8px 16px;border-radius:8px;cursor:pointer;font-weight:600;font-family:inherit'>" + назв + "</button>"
+        пусть дисп = idx == 0 если "block" иначе "none"
+        пусть блоки = ""
+        для п в пары {
+            блоки = блоки + "<h3>" + п[0] + "</h3><div class='grid' style='grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin:10px 0 22px'>"
+            блоки = блоки + "<div><div style='font-size:12px;color:var(--muted);margin-bottom:4px'>Было (" + назв + "):</div><pre style='margin:0'><code>" + экранировать_html(п[1]) + "</code></pre></div>"
+            блоки = блоки + "<div><div style='font-size:12px;color:#3ddc84;margin-bottom:4px'>Стало (SkyForge):</div><pre style='margin:0'><code>" + экранировать_html(п[2]) + "</code></pre></div></div>"
+        }
+        панели = панели + "<div class='tr-pane' id='tr-" + id + "' style='display:" + дисп + "'>" + блоки + "</div>"
+        idx += 1
+    }
+    пусть конт = "<h1>🔄 Переход на SkyForge</h1><p class='subtitle'>Выбери знакомый язык — сравни синтаксис бок о бок и запускай примеры в один клик.</p>"
+    конт = конт + "<div style='display:flex;gap:8px;flex-wrap:wrap;margin:20px 0'>" + кнопки + "</div>" + панели
+    вернуть страница("Переход на SkyForge", "/переводчик", конт, "Сравнение синтаксиса SkyForge с Python, JavaScript, C++ и 1С:Предприятие.")
+})
 // ================================================================
 // СИНТАКСИС
 // ================================================================
@@ -3577,6 +3640,7 @@ app.маршрут("/sitemap.xml", "GET", функция(з) {
         ["/установка", "0.9", "monthly", "Установка SkyForge через pip"],
         ["/быстрый-старт", "0.9", "monthly", "Быстрый старт — от установки до первого API"],
         ["/ai", "0.9", "weekly", "SkyForge + ИИ — промпты, .cursorrules и llms.txt для нейросетей"],
+        ["/переводчик", "0.8", "monthly", "Переход на SkyForge с Python, JavaScript, C++ и 1С"],
         ["/синтаксис", "0.8", "monthly", "Синтаксис языка SkyForge"],
         ["/функции", "0.8", "monthly", "Функции в SkyForge"],
         ["/классы", "0.8", "monthly", "Классы и наследование в SkyForge"],
