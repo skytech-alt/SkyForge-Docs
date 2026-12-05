@@ -244,8 +244,9 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
 .md-body h1:first-child { display: none; }
 .md-body pre { margin: 12px 0; }
 .md-body table { width: 100%; border-collapse: collapse; margin: 12px 0; }
-.md-body th, .md-body td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; 
-}
+.md-body th, .md-body td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
+.run-btn{position:absolute;top:8px;right:98px;background:rgba(61,220,132,0.12);color:#3ddc84;border:1px solid rgba(61,220,132,0.35);border-radius:5px;padding:4px 9px;font-size:11px;cursor:pointer;font-family:inherit;transition:all .15s;opacity:0}pre:hover .run-btn{opacity:1}.run-btn:hover{background:#3ddc84;color:#0e1017}
+
 """
 
 // ================================================================
@@ -321,6 +322,9 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
             }, 1500);
         });
         pre.appendChild(btn);
+        var ct=(pre.querySelector('code')||pre).innerText.trim();
+        var sh=ct.startsWith('pip ')||ct.startsWith('SkyForge ')||ct.startsWith('$ ')||ct.startsWith('git ')||ct.startsWith('# ')||ct.startsWith('code ');
+        if(!sh&&ct.length>5&&window.location.pathname!=='/playground'){var rb=document.createElement('button');rb.className='run-btn';rb.textContent='▶ Запустить';rb.addEventListener('click',function(){try{localStorage.setItem('skyforge_playground_code',ct);}catch(e){}window.open('/playground?autorun=1','_blank');});pre.appendChild(rb);}
     });
     var toc = document.getElementById('toc');
     var content = document.querySelector('.content');
@@ -868,6 +872,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
 
 // Загружаем при старте
 обновить_реестр()
+обновить_проекты()
 построить_лидерборд()
 
 // Фоновое обновление раз в час
@@ -875,6 +880,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
     пока истина {
         спать(3600)
         обновить_реестр()
+        обновить_проекты()
         построить_лидерборд()
     }
 })
@@ -966,6 +972,12 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
 // ГЛАВНАЯ
 // ================================================================
 app.маршрут("/", "GET", функция(з) {
+    если РЕЕСТР["пакеты"].длина() == 0 { обновить_реестр() }
+    пусть плашка_стат = "<div style='display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0'>"
+    плашка_стат = плашка_стат + "<a href='/пакеты' style='background:var(--panel-2);border:1px solid var(--border);padding:7px 14px;border-radius:8px;font-size:13px;color:var(--text);text-decoration:none'>📦 <strong style='color:#9b83ff'>" + строка(РЕЕСТР["пакеты"].длина()) + "</strong> пакетов</a>"
+    плашка_стат = плашка_стат + "<a href='/пакеты' style='background:var(--panel-2);border:1px solid var(--border);padding:7px 14px;border-radius:8px;font-size:13px;color:var(--text);text-decoration:none'>✅ <strong style='color:#3ddc84'>" + строка(РЕЕСТР["доверенные"].длина()) + "</strong> проверенных</a>"
+    плашка_стат = плашка_стат + "<a href='/проекты' style='background:var(--panel-2);border:1px solid var(--border);padding:7px 14px;border-radius:8px;font-size:13px;color:var(--text);text-decoration:none'>🚀 <strong style='color:#ffd700'>Витрина проектов</strong></a>"
+    плашка_стат = плашка_стат + "<a href='/ai' style='background:var(--panel-2);border:1px solid var(--border);padding:7px 14px;border-radius:8px;font-size:13px;color:var(--text);text-decoration:none'>🤖 <strong>AI-Ready</strong></a></div>"
     // Виджет лидерборда на главной
     пусть топ_лидеров = получить_лидерборд()
     пусть блок_лидеров = ""
@@ -1028,6 +1040,7 @@ app.маршрут("/", "GET", функция(з) {
     <span class="badge-ok">🔤 Этот сайт — на SkyForge</span>
     <span class="badge-ok">⚡ до 130× быстрее</span>
   </div>
+  """ + плашка_стат + """
 </div>
 
 <h2>Проверено — работает</h2>
@@ -3678,7 +3691,14 @@ app.маршрут("/проекты", "GET", функция(з) {
         }
     ]
 
+    обновить_кураторские_проекты()
     пусть карточки_избр = ""
+    для пр в КУРАТОРСКИЕ_ПРОЕКТЫ {
+        пусть у = пр.получить("url",""); пусть р = пр.получить("repo",""); пусть сл = ""
+        если у != "" { сл = сл + "<a href='" + экранировать_html(у) + "' target='_blank'>Открыть →</a>" }
+        если р != "" { если сл != "" { сл = сл + " · " }; сл = сл + "<a href='" + экранировать_html(р) + "' target='_blank'>GitHub</a>" }
+        карточки_избр = карточки_избр + "<div class='card' style='border-color:#ffd700;display:flex;flex-direction:column;justify-content:space-between'><div><span class='badge' style='background:#ffd700;color:#0e1017;margin-bottom:10px'>" + экранировать_html(пр.получить("category","Продакшен")) + "</span><h3 style='color:#fff;font-size:17px;margin:4px 0 8px'>" + экранировать_html(пр.получить("name","")) + "</h3><p style='color:#c8cce0;font-size:14px'>" + экранировать_html(пр.получить("description","")) + "</p></div><div style='margin-top:14px;font-size:13px'>" + сл + "</div></div>"
+    }
     для пр в избранные {
         карточки_избр = карточки_избр + "<div class='card' style='border-color:" + пр["цвет"] + ";display:flex;flex-direction:column;justify-content:space-between'>"
         карточки_избр = карточки_избр + "<div><span class='badge' style='background:" + пр["цвет"] + ";margin-bottom:10px'>" + пр["бейдж"] + "</span>"
@@ -3738,6 +3758,7 @@ app.маршрут("/проекты", "GET", функция(з) {
     контент = контент + "<li>Если у проекта есть живой сайт или демо — укажи его в поле <strong>Website</strong>, и на карточке появится прямая ссылка.</li>"
     контент = контент + "<li>В течение часа проект автоматически появится в этом каталоге.</li></ol></div>"
 
+    контент = контент + "<p style='margin-top:16px'><a href='" + РЕПО + "/issues/new?title=" + url_кодировать("Добавить проект на SkyForge") + "' target='_blank' style='display:inline-block;background:#3ddc84;color:#0e1017;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700'>➕ Предложить проект без GitHub (бот / сайт / компания)</a></p>"
     вернуть страница("Сделано на SkyForge", "/проекты", контент, "Каталог реальных проектов, веб-приложений, ботов и утилит, написанных на языке программирования SkyForge.")
 })
 
@@ -3868,7 +3889,6 @@ app.маршрут("/пакеты", "GET", функция(з) {
     контент = контент + "<div style='text-align:center;margin:32px 0'><a href='/как-создать-пакет' style='display:inline-block;background:#8b6cff;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600'>📘 Как создать пакет →</a></div>"
     контент = контент + "<div style='text-align:center;margin:8px 0 0'><a href='/лидерборд' style='color:#a592ff;font-weight:600'>🏆 Посмотреть лидерборд авторов →</a></div>"
 
-    вернуть страница("Пакеты", "/пакеты", контент)
     пусть seo_список = "<details style='margin-top:24px;color:#8b93a7;font-size:13px'><summary style='cursor:pointer'>Полный индекс пакетов (" + строка(пакеты.длина()) + ")</summary><ul style='margin-top:10px;columns:2'>"
     для п в пакеты {
         если проверить_бан(п["имя"], п["репо"]) != ничего { продолжить }
@@ -3877,6 +3897,7 @@ app.маршрут("/пакеты", "GET", функция(з) {
         seo_список = seo_список + "<li><a href='/пакеты/" + url_кодировать(п["имя"]) + "'>" + экранировать_html(п["имя"]) + "</a>" + опис_к + "</li>"
     }
     seo_список = seo_список + "</ul></details>"
+    вернуть страница("Пакеты", "/пакеты", контент + seo_список)
 
 })
 
