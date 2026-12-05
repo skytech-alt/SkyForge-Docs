@@ -396,6 +396,46 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
         btnAll.addEventListener('click', function() { show.style.display = 'none'; res.style.display = 'grid'; stat.textContent = 'Показаны все пакеты: ' + list.length; render(list); });
     }
 
+    var arIn = document.getElementById('ar-schema');
+    var arCode = document.getElementById('ar-code');
+    var arRoutes = document.getElementById('ar-routes');
+    if (arIn && arCode && arRoutes) {
+        var buildAR = function() {
+            var raw = arIn.value.trim();
+            var lines = raw.split('\n').map(function(s){return s.trim();}).filter(Boolean);
+            var body = lines.map(function(l){return '    ' + l;}).join('\n');
+            arCode.textContent = 'пусть app = приложение()\n\napp.из_схемы("""\n' + body + '\n""")\n\napp.запустить(8000)';
+            var tables = [], firstT = 'items', sampleObj = {};
+            lines.forEach(function(l, idx) {
+                var m = l.match(/^([a-zA-Zа-яА-ЯёЁ0-9_]+)\s*\(([^)]*)\)/);
+                if (m) {
+                    var t = m[1]; tables.push(t);
+                    if (idx === 0) {
+                        firstT = t;
+                        m[2].split(',').forEach(function(f) {
+                            var parts = f.trim().split(/\s+/);
+                            var fn = parts[0], ft = (parts[1]||'TEXT').toUpperCase();
+                            if (fn && f.toUpperCase().indexOf('PK') === -1) {
+                                sampleObj[fn] = (ft==='INT'||ft==='REAL') ? 1 : (ft==='BOOL' ? true : 'пример');
+                            }
+                        });
+                    }
+                }
+            });
+            if (tables.length === 0) tables = ['items'];
+            var rTxt = tables.map(function(t){
+                return 'GET / POST      /' + t + '\nGET / PUT / DEL /' + t + '/<id>';
+            }).join('\n');
+            rTxt += '\nGET             /admin\nGET             /docs\n\n# Пример создания записи:\n';
+            rTxt += 'curl -X POST http://localhost:8000/' + firstT + ' \\\n  -d \'' + JSON.stringify(sampleObj) + '\'';
+            arRoutes.textContent = rTxt;
+        };
+        arIn.addEventListener('input', buildAR);
+        document.querySelectorAll('.ar-preset').forEach(function(b){
+            b.addEventListener('click', function(){ arIn.value = this.dataset.s; buildAR(); });
+        });
+        buildAR();
+    }
 })();
 """
 
@@ -1239,6 +1279,9 @@ app.маршрут("/autorest", "GET", функция(з) {
 SkyForge: <strong style="color:#3ddc84">1 файл, 15 строк</strong>.</p>
 </div>
 
+<h2>⚡ Интерактивный конструктор AutoREST</h2><p>Поменяй схему ниже — код приложения, CRUD-маршруты и <code>curl</code> пересоберутся мгновенно:</p><div class="card" style="border-color:#8b6cff;background:linear-gradient(135deg,rgba(139,108,255,0.06),transparent)"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button type="button" class="ar-preset" data-s="todos (id PK, title TEXT NOT_NULL, done BOOL DEFAULT 0)" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px">📝 Задачи</button><button type="button" class="ar-preset" data-s="users (id PK, name TEXT NOT_NULL, email TEXT UNIQUE)
+posts (id PK, user_id INT, title TEXT, views INT DEFAULT 0)" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px">📰 Блог</button><button type="button" class="ar-preset" data-s="products (id PK, title TEXT NOT_NULL, price REAL, stock INT)
+orders (id PK, product_id INT, qty INT, status TEXT)" style="background:var(--panel-2);color:var(--text);border:1px solid var(--border);padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px">🛒 Магазин</button></div><textarea id="ar-schema" rows="3" style="width:100%;background:var(--code-bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:12px;font-family:monospace;font-size:13px;outline:none">todos (id PK, title TEXT NOT_NULL, done BOOL DEFAULT 0)</textarea><div class="grid" style="margin:12px 0 0"><div><div style="font-size:12px;color:var(--muted);margin-bottom:4px">1. Готовый файл <code>app.skf</code>:</div><pre style="margin:0"><code id="ar-code"></code></pre></div><div><div style="font-size:12px;color:var(--muted);margin-bottom:4px">2. Сгенерированные маршруты + пример запроса:</div><pre style="margin:0"><code id="ar-routes"></code></pre></div></div></div>
 <h2>Быстрый старт</h2>
 <p>Создай файл <code>app.skf</code>:</p>
 <pre><code><span class="kw">пусть</span> app = <span class="fn">приложение</span>()
