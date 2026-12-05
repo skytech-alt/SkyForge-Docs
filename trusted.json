@@ -9,5 +9,11 @@
       "author": "skytech-alt",
       "note": "Официальный демо-пакет"
     }
+    {
+      "name": "exe",
+      "repo": "skytech-alt/skyforge-exe",
+      "author": "skytech-alt",
+      "note": "Официальный запаковщик SkyForge файлов в exe"
+    }
   ]
 }
