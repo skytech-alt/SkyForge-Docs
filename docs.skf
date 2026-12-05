@@ -392,17 +392,15 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
     }
 }
 
-функция извлечь_функции(репо, ветка) {
-    если ветка == "" или ветка == ничего {
-        ветка = "main"
-    }
+функция извлечь_функции(репо, ветка, точка_входа) {
+    если ветка == "" или ветка == ничего { ветка = "main" }
+    если точка_входа == "" или точка_входа == ничего { точка_входа = "code/main.skf" }
     попробовать {
         пусть raw_host = "raw." + "githubusercontent.com"
-        пусть code_url = "https://" + raw_host + "/" + репо + "/" + ветка + "/code/main.skf"
+        пусть code_url = "https://" + raw_host + "/" + репо + "/" + ветка + "/" + точка_входа
         пусть код = http_запрос(code_url)
-        если код.начало_с("404:") {
-            вернуть []
-        }
+        если код.начало_с("404:") { вернуть [] }
+
         пусть найденные = регексп_все("функция\\s+([а-яА-ЯёЁa-zA-Z0-9_]+\\s*\\([^)]*\\))", код)
         пусть публичные = []
         для сигн в найденные {
@@ -416,11 +414,42 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
     }
 }
 
+
 функция экранировать_html(текст) {
     вернуть текст
         .заменить("&", "&amp;")
         .заменить("<", "&lt;")
         .заменить(">", "&gt;")
+}
+
+функция загрузить_манифест(репо, ветка) {
+    если ветка == "" или ветка == ничего { ветка = "main" }
+    попробовать {
+        пусть raw_host = "raw." + "githubusercontent.com"
+        пусть url = "https://" + raw_host + "/" + репо + "/" + ветка + "/package.skf"
+        пусть текст = http_запрос(url)
+        если текст == "" или текст.начало_с("404:") {
+            вернуть {}
+        }
+
+        пусть инфо = {}
+        для ключ в ["имя", "версия", "автор", "описание", "репозиторий", "точка_входа", "лицензия"] {
+            пусть совп = регексп_все(ключ + "\\s*=\\s*\"([^\"]*)\"", текст)
+            если совп.длина() > 0 {
+                инфо[ключ] = совп[0]
+            }
+        }
+
+        // Парсим список тегов: теги = ["exe", "сборка"]
+        пусть теги_блок = регексп_все("теги\\s*=\\s*\\[([^\\]]*)\\]", текст)
+        если теги_блок.длина() > 0 {
+            инфо["теги"] = регексп_все("\"([^\"]+)\"", теги_блок[0])
+        }
+
+        вернуть инфо
+    } поймать e {
+        вернуть {}
+    }
 }
 
 функция обновить_реестр() {
@@ -3517,27 +3546,29 @@ app.маршрут("/пакеты", "GET", функция(з) {
 // ================================================================
 app.маршрут("/пакеты/<имя>", "GET", функция(з) {
     пусть имя = з["параметры_маршрута"]["имя"]
-
-    если РЕЕСТР["пакеты"].длина() == 0 {
-        обновить_реестр()
-    }
+    если РЕЕСТР["пакеты"].длина() == 0 { обновить_реестр() }
 
     пусть найденный = ничего
     для п в РЕЕСТР["пакеты"] {
-        если п["имя"].строчные() == имя.строчные() {
-            найденный = п
-            прервать
-        }
+        если п["имя"].строчные() == имя.строчные() { найденный = п; прервать }
     }
 
     если найденный == ничего {
-        пусть контент404 = """
-<h1>Пакет не найден</h1>
-<p>Пакет <code>""" + имя + """</code> не найден в каталоге.</p>
-<p><a href="/пакеты">← Все пакеты</a></p>
-"""
+        пусть контент404 = "<h1>Пакет не найден</h1><p>Пакет <code>" + экранировать_html(имя) + "</code> не найден в каталоге.</p><p><a href='/пакеты'>← Все пакеты</a></p>"
         вернуть app.ошибка(страница("Пакет не найден", "/пакеты", контент404), 404)
     }
+
+    пусть ветка = найденный.получить("ветка", "main")
+    если не найденный.содержит("манифест") {
+        пусть ман = загрузить_манифест(найденный["репо"], ветка)
+        найденный["манифест"] = ман
+        если найденный["описание"] == "" и ман.получить("описание", "") != "" { найденный["описание"] = ман["описание"] }
+        найденный["функции"] = извлечь_функции(найденный["репо"], ветка, ман.получить("точка_входа", "code/main.skf"))
+    }
+    если не найденный.содержит("readme") {
+        найденный["readme"] = загрузить_readme(найденный["репо"], ветка)
+    }
+    пусть ман = найденный.получить("манифест", {})
 
     пусть запись = проверить_доверие(найденный["имя"], найденный["репо"])
     пусть бан = проверить_бан(найденный["имя"], найденный["репо"])
@@ -3546,177 +3577,80 @@ app.маршрут("/пакеты/<имя>", "GET", функция(з) {
     пусть описание_статуса = "Пакет от стороннего разработчика. Не проверен автором SkyForge. Устанавливайте на свой риск."
 
     если бан != ничего {
-        цвет = "#ff5c7c"
-        статус = "ЗАБАНЕН"
+        цвет = "#ff5c7c"; статус = "ЗАБАНЕН"
         описание_статуса = "Пакет признан вредоносным. Установка заблокирована для всех пользователей SkyForge."
     } иначе если запись != ничего {
-        цвет = "#3ddc84"
-        статус = "Проверенный"
+        цвет = "#3ddc84"; статус = "Проверенный"
         описание_статуса = "Пакет вручную проверен автором SkyForge и внесён в whitelist."
     }
 
     пусть автор = ""
     пусть заметка = ""
     если запись != ничего {
-        пусть a_val = запись.получить("author", "")
-        если a_val != ничего { автор = a_val }
-        пусть n_val = запись.получить("note", "")
-        если n_val != ничего { заметка = n_val }
+        если запись.получить("author", "") != ничего { автор = запись.получить("author", "") }
+        если запись.получить("note", "") != ничего { заметка = запись.получить("note", "") }
     }
+    если автор == "" { автор = ман.получить("автор", "") }
 
     пусть блок_заметки = ""
-    если заметка != "" {
-        блок_заметки = "<div class='card' style='border-color:" + цвет + "'><p style='margin:0'><strong>Заметка автора:</strong> " + заметка + "</p></div>"
-    }
+    если заметка != "" { блок_заметки = "<div class='card' style='border-color:" + цвет + "'><p style='margin:0'><strong>Заметка автора:</strong> " + заметка + "</p></div>" }
 
     пусть блок_автора = ""
-    если автор != "" {
-        блок_автора = "<p style='color:#8b93a7'>Автор: <strong style='color:#e6e9f2'>" + автор + "</strong></p>"
-    }
+    если автор != "" { блок_автора = "<p style='color:#8b93a7'>Автор: <strong style='color:#e6e9f2'>" + экранировать_html(автор) + "</strong></p>" }
 
     пусть описание = найденный["описание"]
-    если описание == "" {
-        описание = "Без описания."
-    }
+    если описание == "" { описание = "Без описания." }
 
-    // Если пакет забанен — особый блок
     пусть блок_установки = ""
     если бан != ничего {
         пусть причина = бан.получить("reason", "не указана")
         пусть заметка_бана = бан.получить("note", "")
         пусть забанен_в = бан.получить("banned_at", "")
         пусть текущий_смех = получить_смех(найденный["имя"])
-
         пусть блок_заметки_бана = ""
-        если заметка_бана != "" {
-            блок_заметки_бана = "<p style='color:#8b93a7;margin-top:12px;font-size:14px'>" + заметка_бана + "</p>"
-        }
+        если заметка_бана != "" { блок_заметки_бана = "<p style='color:#8b93a7;margin-top:12px;font-size:14px'>" + заметка_бана + "</p>" }
 
-        блок_установки = """
-<div class="card" style="border-color:#ff5c7c;background:linear-gradient(135deg,rgba(255,92,124,0.1),transparent)">
-<p style="margin:0;font-size:20px;font-weight:700;color:#ff5c7c">🚫 ПАКЕТ ЗАБАНЕН</p>
-<p style="margin:12px 0 0"><strong style="color:#fff">Причина:</strong> """ + причина + """</p>
-<p style="margin:8px 0 0;color:#8b93a7;font-size:13px">Забанен: """ + забанен_в + """</p>
-""" + блок_заметки_бана + """
-</div>
-
-<div class="card" style="border-color:#ff5c7c;background:linear-gradient(135deg,rgba(255,92,124,0.05),transparent);text-align:center;padding:32px 22px">
-<p style="margin:0 0 8px;color:#8b93a7;font-size:14px">Пакет никогда не был установлен пользователями SkyForge. Пока что.</p>
-<p style="margin:0 0 20px;color:#8b93a7;font-size:14px">Помоги автору пакета получить заслуженное:</p>
-<button id="laugh-btn" data-package="PACKAGE_PLACEHOLDER" style="background:#ff5c7c;color:#fff;border:none;border-radius:10px;padding:16px 32px;font-size:18px;font-weight:700;cursor:pointer;transition:transform .1s;font-family:inherit">😈 ПОСМЕЯТЬСЯ</button>
-<p style="margin:20px 0 0;color:#8b93a7;font-size:13px">Уже посмеялись: <span id="laugh-count" style="color:#ff5c7c;font-weight:700;font-size:20px">""" + строка(текущий_смех) + """</span> раз</p>
-</div>
-
-<audio id="laugh-audio" src="/laugh.mp3" preload="auto"></audio>
-<script>
-(function() {
-    window.laughAt = function(name) {
-        var audio = document.getElementById('laugh-audio');
-        if (audio) {
-            try {
-                audio.currentTime = 0;
-                var p = audio.play();
-                if (p && p.catch) {
-                    p.catch(function(e) { console.log('audio blocked', e); });
-                }
-            } catch (e) {
-                console.log('audio error', e);
-            }
-        }
-        var btn = document.getElementById('laugh-btn');
-        if (btn) {
-            btn.style.transform = 'scale(0.95)';
-            setTimeout(function(){ btn.style.transform = 'scale(1)'; }, 100);
-        }
-        fetch('/api/посмеяться/' + encodeURIComponent(name), { method: 'POST' })
-            .then(function(r) { return r.json(); })
-            .then(function(data) {
-                var el = document.getElementById('laugh-count');
-                if (el && data.count !== undefined) {
-                    el.textContent = data.count;
-                }
-            })
-            .catch(function(e) {
-                console.error('laugh error', e);
-            });
-    };
-
-    function bindButton() {
-        var btn = document.getElementById('laugh-btn');
-        if (btn && !btn.__bound) {
-            btn.__bound = true;
-            btn.addEventListener('click', function() {
-                laughAt(this.dataset.package);
-            });
-        }
-    }
-    document.addEventListener('DOMContentLoaded', bindButton);
-    if (document.readyState !== 'loading') {
-        bindButton();
-    }
-})();
-</script>"""
+        блок_установки = "<div class='card' style='border-color:#ff5c7c;background:linear-gradient(135deg,rgba(255,92,124,0.1),transparent)'><p style='margin:0;font-size:20px;font-weight:700;color:#ff5c7c'>🚫 ПАКЕТ ЗАБАНЕН</p><p style='margin:12px 0 0'><strong style='color:#fff'>Причина:</strong> " + причина + "</p><p style='margin:8px 0 0;color:#8b93a7;font-size:13px'>Забанен: " + забанен_в + "</p>" + блок_заметки_бана + "</div>"
+        блок_установки = блок_установки + "<div class='card' style='border-color:#ff5c7c;background:linear-gradient(135deg,rgba(255,92,124,0.05),transparent);text-align:center;padding:32px 22px'><p style='margin:0 0 8px;color:#8b93a7;font-size:14px'>Пакет никогда не был установлен пользователями SkyForge. Пока что.</p><p style='margin:0 0 20px;color:#8b93a7;font-size:14px'>Помоги автору пакета получить заслуженное:</p><button id='laugh-btn' data-package='PACKAGE_PLACEHOLDER' style='background:#ff5c7c;color:#fff;border:none;border-radius:10px;padding:16px 32px;font-size:18px;font-weight:700;cursor:pointer;transition:transform .1s;font-family:inherit'>😈 ПОСМЕЯТЬСЯ</button><p style='margin:20px 0 0;color:#8b93a7;font-size:13px'>Уже посмеялись: <span id='laugh-count' style='color:#ff5c7c;font-weight:700;font-size:20px'>" + строка(текущий_смех) + "</span> раз</p></div>"
+        блок_установки = блок_установки + "<audio id='laugh-audio' src='/laugh.mp3' preload='auto'></audio><script>(function(){window.laughAt=function(n){var a=document.getElementById('laugh-audio');if(a){try{a.currentTime=0;var p=a.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}var b=document.getElementById('laugh-btn');if(b){b.style.transform='scale(0.95)';setTimeout(function(){b.style.transform='scale(1)';},100);}fetch('/api/посмеяться/'+encodeURIComponent(n),{method:'POST'}).then(function(r){return r.json();}).then(function(d){var el=document.getElementById('laugh-count');if(el&&d.count!==undefined)el.textContent=d.count;}).catch(function(){});};function bind(){var b=document.getElementById('laugh-btn');if(b&&!b.__bound){b.__bound=true;b.addEventListener('click',function(){laughAt(this.dataset.package);});}}document.addEventListener('DOMContentLoaded',bind);if(document.readyState!=='loading')bind();})();</script>"
     } иначе {
-        блок_установки = """
-<div class="card" style="border-color:#8b6cff;background:linear-gradient(135deg,rgba(139,108,255,0.08),transparent)">
-<p style="margin:0 0 10px"><strong>Установка</strong></p>
-<pre style="margin:0"><code>SkyForge install """ + найденный["имя"] + """</code></pre>
-</div>"""
+        блок_установки = "<div class='card' style='border-color:#8b6cff;background:linear-gradient(135deg,rgba(139,108,255,0.08),transparent)'><p style='margin:0 0 10px'><strong>Установка</strong></p><pre style='margin:0'><code>SkyForge install " + найденный["имя"] + "</code></pre></div>"
     }
-
     блок_установки = блок_установки.заменить("PACKAGE_PLACEHOLDER", найденный["имя"])
 
-    // --- БЛОК README ---
-    пусть readme_текст = найденный.получить("readme", "")
-    пусть блок_readme = ""
-    если readme_текст != "" {
-        пусть безопасный_readme = экранировать_html(readme_текст)
-        блок_readme = """
-<h2>Документация и примеры (README)</h2>
-<div class="card" style="background:var(--code-bg);overflow-x:auto">
-<pre style="margin:0;border:none;padding:0;white-space:pre-wrap"><code>""" + безопасный_readme + """</code></pre>
-</div>"""
-    } иначе {
-        блок_readme = """
-<h2>Документация</h2>
-<p style="color:#8b93a7">Автор пакета пока не добавил <code>README.md</code> в репозиторий. Исходный код можно посмотреть на <a href='""" + найденный["url"] + """' target="_blank">GitHub</a>.</p>"""
+    пусть доп_строки = ""
+    для пара в [["версия", "Версия"], ["лицензия", "Лицензия"], ["точка_входа", "Точка входа"]] {
+        пусть знач = ман.получить(пара[0], "")
+        если знач != "" {
+            доп_строки = доп_строки + "<tr><td style='padding:8px 0;color:#8b93a7'>" + пара[1] + "</td><td style='padding:8px 0'><code>" + экранировать_html(знач) + "</code></td></tr>"
+        }
+    }
+    пусть теги = ман.получить("теги", [])
+    если теги.длина() > 0 {
+        пусть теги_html = ["<span class='tag'>" + экранировать_html(т) + "</span>" для т в теги].соединить("")
+        доп_строки = доп_строки + "<tr><td style='padding:8px 0;color:#8b93a7'>Теги</td><td style='padding:8px 0'>" + теги_html + "</td></tr>"
     }
 
-    пусть контент = """
-<h1>📦 """ + найденный["имя"] + """ <span class="badge" style="background:""" + цвет + """">""" + статус + """</span></h1>
-<p class="subtitle">""" + описание + """</p>
+    пусть readme_текст = найденный.получить("readme", "")
+    пусть блок_readme = "<h2>Документация</h2><p style='color:#8b93a7'>Автор пока не добавил <code>README.md</code>.</p>"
+    если readme_текст != "" {
+        блок_readme = "<h2>Документация и примеры (README)</h2><div class='card' style='background:var(--code-bg);overflow-x:auto'><pre style='margin:0;border:none;padding:0;white-space:pre-wrap'><code>" + экранировать_html(readme_текст) + "</code></pre></div>"
+    }
 
-""" + блок_автора + """
+    пусть контент = "<h1>📦 " + найденный["имя"] + " <span class='badge' style='background:" + цвет + "'>" + статус + "</span></h1>"
+    контент = контент + "<p class='subtitle'>" + экранировать_html(описание) + "</p>" + блок_автора + блок_установки + блок_заметки
+    контент = контент + "<h2>Статус</h2><div class='card' style='border-color:" + цвет + "'><p style='margin:0'><strong style='color:" + цвет + "'>" + статус + "</strong> — " + описание_статуса + "</p></div>"
+    контент = контент + "<h2>О пакете</h2><table style='width:100%;border-collapse:collapse;margin:16px 0'>"
+    контент = контент + "<tr><td style='padding:8px 0;color:#8b93a7'>Репозиторий</td><td style='padding:8px 0'><a href='" + найденный["url"] + "' target='_blank'>" + найденный["репо"] + "</a></td></tr>"
+    контент = контент + доп_строки
+    контент = контент + "<tr><td style='padding:8px 0;color:#8b93a7'>Звёзд</td><td style='padding:8px 0'>" + строка(найденный["звёзд"]) + "</td></tr>"
+    контент = контент + "<tr><td style='padding:8px 0;color:#8b93a7'>Обновлён</td><td style='padding:8px 0'>" + найденный["обновлён"].подстрока(0, 10) + "</td></tr>"
+    контент = контент + "<tr><td style='padding:8px 0;color:#8b93a7'>Установка</td><td style='padding:8px 0'><code>SkyForge install " + найденный["имя"] + "</code></td></tr></table>"
+    контент = контент + "<h2>Как использовать</h2><pre><code>пусть " + найденный["имя"] + " = подтянуть \"" + найденный["имя"] + "\"\n// вызови функции пакета</code></pre>"
+    контент = контент + блок_readme + "<p style='margin-top:32px'><a href='/пакеты'>← Все пакеты</a> · <a href='/лидерборд'>🏆 Лидерборд</a></p>"
 
-""" + блок_установки + """
-
-""" + блок_заметки + """
-
-<h2>Статус</h2>
-<div class="card" style="border-color:""" + цвет + """">
-<p style="margin:0"><strong style="color:""" + цвет + """">""" + статус + """</strong> — """ + описание_статуса + """</p>
-</div>
-
-<h2>О пакете</h2>
-<table style="width:100%;border-collapse:collapse;margin:16px 0">
-<tr><td style="padding:8px 0;color:#8b93a7">Репозиторий</td><td style="padding:8px 0"><a href='""" + найденный["url"] + """' target="_blank">""" + найденный["репо"] + """</a></td></tr>
-<tr><td style="padding:8px 0;color:#8b93a7">Звёзд</td><td style="padding:8px 0">""" + строка(найденный["звёзд"]) + """</td></tr>
-<tr><td style="padding:8px 0;color:#8b93a7">Обновлён</td><td style="padding:8px 0">""" + найденный["обновлён"].подстрока(0, 10) + """</td></tr>
-<tr><td style="padding:8px 0;color:#8b93a7">Установка</td><td style="padding:8px 0"><code>SkyForge install """ + найденный["имя"] + """</code></td></tr>
-</table>
-
-<h2>Как использовать</h2>
-<pre><code>пусть """ + найденный["имя"] + """ = подтянуть """" + найденный["имя"] + """" 
-// вызови функции пакета
-</code></pre>
-
-""" + блок_readme + """
-
-<p style="margin-top:32px"><a href="/пакеты">← Все пакеты</a> · <a href="/лидерборд">🏆 Лидерборд</a></p>
-"""
     вернуть страница(найденный["имя"], "/пакеты", контент)
 })
-
 
 // ================================================================
 // ИНСТРУКЦИЯ — КАК СОЗДАТЬ ПАКЕТ
@@ -4074,8 +4008,13 @@ app.маршрут("/api/packages.json", "GET", функция(з) {
             статус = "trusted"
         }
 
+        пусть ман = п.получить("манифест", {})
         результат.добавить_в_конец({
             "name": п["имя"],
+            "version": ман.получить("версия", ""),
+            "author": ман.получить("автор", ""),
+            "license": ман.получить("лицензия", ""),
+            "tags": ман.получить("теги", []),
             "repo": п["репо"],
             "description": п["описание"],
             "status": статус,
@@ -4085,6 +4024,8 @@ app.маршрут("/api/packages.json", "GET", функция(з) {
             "functions": п.получить("функции", []),
             "readme": п.получить("readme", ""),
             "docs_url": "https://" + домен + "/пакеты/" + п["имя"]
+        })
+
         })
     }
 
