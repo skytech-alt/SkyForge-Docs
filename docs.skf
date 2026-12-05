@@ -3695,16 +3695,8 @@ app.маршрут("/проекты", "GET", функция(з) {
     пусть карточки_избр = ""
     для пр в КУРАТОРСКИЕ_ПРОЕКТЫ {
         пусть у = пр.получить("url",""); пусть р = пр.получить("repo",""); пусть сл = ""
-        если у != "" {
-            сл = сл + "<a href='" + экранировать_html(у) + "' target='_blank'>Открыть →</a>"
-        }
-        если р != "" {
-            если сл != "" {
-                сл = сл + " · "
-            }
-            сл = сл + "<a href='" + экранировать_html(р) + "' target='_blank'>GitHub</a>"
-        }
-
+        если у != "" { сл = сл + "<a href='" + экранировать_html(у) + "' target='_blank'>Открыть →</a>" }
+        если р != "" { если сл != "" { сл = сл + " · " }; сл = сл + "<a href='" + экранировать_html(р) + "' target='_blank'>GitHub</a>" }
         карточки_избр = карточки_избр + "<div class='card' style='border-color:#ffd700;display:flex;flex-direction:column;justify-content:space-between'><div><span class='badge' style='background:#ffd700;color:#0e1017;margin-bottom:10px'>" + экранировать_html(пр.получить("category","Продакшен")) + "</span><h3 style='color:#fff;font-size:17px;margin:4px 0 8px'>" + экранировать_html(пр.получить("name","")) + "</h3><p style='color:#c8cce0;font-size:14px'>" + экранировать_html(пр.получить("description","")) + "</p></div><div style='margin-top:14px;font-size:13px'>" + сл + "</div></div>"
     }
     для пр в избранные {
