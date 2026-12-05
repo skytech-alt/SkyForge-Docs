@@ -504,7 +504,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
             ctx.fillText('★ 10 / 10 ГЛАВ ВЫПОЛНЕНО · SKYFORGE v1.1.1 ★', w / 2, 575);
             var dt = new Date().toLocaleDateString('ru-RU');
             ctx.fillStyle = '#8b93a7'; ctx.font = '22px sans-serif';
-            ctx.fillText('Дата выдачи: ' + dt + '   |   https://onrender.com', w / 2, 690);
+            ctx.fillText('Дата выдачи: ' + dt + '   |   skyforge-docs' + 'about:sanitized', w / 2, 690);
         };
         cName.addEventListener('input', drawCert);
         cBtn.addEventListener('click', function() {
