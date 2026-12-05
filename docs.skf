@@ -10,6 +10,7 @@ app.имя("SkyForge — документация")
 }
 
 пусть ВЕРСИЯ = "1.1.1"
+подключить "textbook.skf"
 пусть РЕПО = "https://github.com/skytech-alt/SkyForge-Docs"
 пусть ПИПИ = "https://pypi.org/project/skyforge-lang/"
 
@@ -450,6 +451,32 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
             });
         });
     });
+    var doneBoxes = document.querySelectorAll('.lesson-done');
+    if (doneBoxes.length > 0) {
+        var saved = {};
+        try { saved = JSON.parse(localStorage.getItem('sf_tb_progress') || '{}'); } catch(e) {}
+        var updTB = function() {
+            var cnt = 0;
+            doneBoxes.forEach(function(cb) {
+                var card = cb.closest('.lesson-card');
+                if (cb.checked) { cnt++; if (card) card.style.borderLeftColor = '#3ddc84'; }
+                else { if (card) card.style.borderLeftColor = '#8b6cff'; }
+            });
+            var pt = document.getElementById('tb-progress-text');
+            var pb = document.getElementById('tb-progress-bar');
+            if (pt) pt.textContent = cnt + ' из ' + doneBoxes.length + ' глав';
+            if (pb) pb.style.width = Math.round(cnt * 100 / doneBoxes.length) + '%';
+        };
+        doneBoxes.forEach(function(cb) {
+            if (saved[cb.dataset.id]) cb.checked = true;
+            cb.addEventListener('change', function() {
+                saved[this.dataset.id] = this.checked;
+                try { localStorage.setItem('sf_tb_progress', JSON.stringify(saved)); } catch(e) {}
+                updTB();
+            });
+        });
+        updTB();
+    }
 })();
 """
 
@@ -463,6 +490,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
         ["/", "Введение"],
         ["/установка", "Установка"],
         ["/быстрый-старт", "Быстрый старт"],
+        ["/учебник", "🎓 Учебник с нуля"],
         ["/ai", "🤖 SkyForge + ИИ"],
         ["/переводчик", "🔄 С других языков"],
     ]],
@@ -1684,6 +1712,10 @@ app.маршрут("/переводчик", "GET", функция(з) {
     конт = конт + "<div style='display:flex;gap:8px;flex-wrap:wrap;margin:20px 0'>" + кнопки + "</div>" + панели
     вернуть страница("Переход на SkyForge", "/переводчик", конт, "Сравнение синтаксиса SkyForge с Python, JavaScript, C++ и 1С:Предприятие.")
 })
+app.маршрут("/учебник", "GET", функция(з) {
+    вернуть страница("Учебник SkyForge с нуля", "/учебник", собрать_страницу_учебника(), "Пошаговый интерактивный учебник программирования на русском языке SkyForge: 10 глав с теорией, примерами и задачами в браузере.")
+})
+
 // ================================================================
 // СИНТАКСИС
 // ================================================================
@@ -3580,7 +3612,7 @@ app.маршрут("/дорожная-карта", "GET", функция(з) {
   <li>Мобильное приложение на SkyForge (через Kivy / BeeWare)</li>
   <li>Игровой движок на SkyForge (обёртка над pygame)</li>
   <li>Data Science-стек: <code>подключить_питон("pandas")</code> как родная фича</li>
-  <li>Курс и учебник «SkyForge для начинающих»</li>
+  <li>✅ <strong>Учебник «SkyForge для начинающих»</strong> — 10 глав с практикой на <a href="/учебник">/учебник</a></li>
 </ul>
 
 <h2>Версионирование</h2>
@@ -3639,6 +3671,7 @@ app.маршрут("/sitemap.xml", "GET", функция(з) {
         ["/playground", "0.9", "weekly", "Плейграунд — запустить код SkyForge в браузере"],
         ["/установка", "0.9", "monthly", "Установка SkyForge через pip"],
         ["/быстрый-старт", "0.9", "monthly", "Быстрый старт — от установки до первого API"],
+        ["/учебник", "1.0", "weekly", "Большой интерактивный учебник программирования на SkyForge с нуля (10 глав)"],
         ["/ai", "0.9", "weekly", "SkyForge + ИИ — промпты, .cursorrules и llms.txt для нейросетей"],
         ["/переводчик", "0.8", "monthly", "Переход на SkyForge с Python, JavaScript, C++ и 1С"],
         ["/синтаксис", "0.8", "monthly", "Синтаксис языка SkyForge"],
