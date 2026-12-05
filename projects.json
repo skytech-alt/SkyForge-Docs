@@ -1,0 +1,13 @@
+{
+  "projects": [
+    {
+      "name": "SkyForge Docs",
+      "category": "Веб-сайт",
+      "author": "skytech-alt",
+      "description": "Официальный сайт документации, плейграунд, реестр пакетов и API для ИИ. Написан целиком на SkyForge.",
+      "url": "https://skyforge-docs.onrender.com",
+      "repo": "https://github.com/skytech-alt/SkyForge-Docs",
+      "featured": true
+    }
+  ]
+}
