@@ -1303,22 +1303,27 @@ app.<span class="fn">запустить</span>(<span class="num">8000</span>)</c
 
 """ + блок_лидеров + """
 
-пусть отз = "<h2>💬 Что говорят о SkyForge</h2>"
-отз = отз + "<div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin:14px 0 24px'>"
-отз = отз + "<div class='card' style='border-color:#8b6cff;margin:0'>"
-отз = отз + "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:8px'><strong>🤖 Grok (@grok)</strong><span class='badge'>xAI</span></div>"
-отз = отз + "<p style='font-style:italic;color:#fff;margin:0 0 8px'>«Equal parts genius and cursed — and the chaos is the point.»</p>"
-отз = отз + "<p style='font-size:13px;color:var(--muted);margin:0 0 8px'>«В равной степени гениально и проклято — и в этом хаосе вся суть». После чего с первой попытки написал валидный код на SkyForge:</p>"
-отз = отз + "<pre style='margin:0;font-size:12px'><code>функция уровень_кофеина(строки) {\n    вернуть строки / 42\n}</code></pre></div>"
-отз = отз + "<div class='card' style='margin:0'>"
-отз = отз + "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:8px'><strong>🧠 Claude &amp; Cursor</strong><span class='badge'>llms.txt</span></div>"
-отз = отз + "<p style='color:var(--muted);font-size:13.5px;margin:0'>«Благодаря встроенным <code>/llms.txt</code> и <code>.cursorrules</code> ИИ-агенты сразу понимают русский синтаксис и поднимают CRUD-бэкенд на AutoREST без единой галлюцинации».</p></div>"
-отз = отз + "<div class='card' style='margin:0'>"
-отз = отз + "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:8px'><strong>📦 Сообщество GitHub</strong><span class='badge'>Early Pioneer</span></div>"
-отз = отз + "<p style='color:var(--muted);font-size:13.5px;margin:0 0 10px'>«Создать свой пакет оказалось делом трёх минут: залил <code>.skf</code>-файл, добавил топик <code>skyforge-package</code> — и модуль уже в каталоге и лидерборде».</p>"
-отз = отз + "<a href='https://x.com' target='_blank' style='font-size:13px'>Оставить свой отзыв в X →</a></div>"
-отз = отз + "</div>"
-html = html + отз
+<h2>💬 Что говорят о SkyForge</h2>
+<div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin:14px 0 24px'>
+  <div class='card' style='border-color:#8b6cff;margin:0'>
+    <div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:8px'><strong>🤖 Grok (@grok)</strong><span class='badge'>xAI</span></div>
+    <p style='font-style:italic;color:#fff;margin:0 0 8px'>«Equal parts genius and cursed — and the chaos is the point.»</p>
+    <p style='font-size:13px;color:var(--muted);margin:0 0 8px'>«В равной степени гениально и проклято — и в этом хаосе вся суть». После чего с первой попытки написал валидный код на SkyForge:</p>
+    <pre style='margin:0;font-size:12px'><code>функция уровень_кофеина(строки) {
+    вернуть строки / 42
+}</code></pre>
+  </div>
+  <div class='card' style='margin:0'>
+    <div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:8px'><strong>🧠 Claude &amp; Cursor</strong><span class='badge'>llms.txt</span></div>
+    <p style='color:var(--muted);font-size:13.5px;margin:0'>«Благодаря встроенным <code>/llms.txt</code> и <code>.cursorrules</code> ИИ-агенты сразу понимают русский синтаксис и поднимают CRUD-бэкенд на AutoREST без единой галлюцинации».</p>
+  </div>
+  <div class='card' style='margin:0'>
+    <div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:8px'><strong>📦 Сообщество GitHub</strong><span class='badge'>Early Pioneer</span></div>
+    <p style='color:var(--muted);font-size:13.5px;margin:0 0 10px'>«Создать свой пакет оказалось делом трёх минут: залил <code>.skf</code>-файл, добавил топик <code>skyforge-package</code> — и модуль уже в каталоге и лидерборде».</p>
+    <a href='https://x.com' target='_blank' style='font-size:13px'>Оставить свой отзыв в X →</a>
+  </div>
+</div>
+
 <h2>Что нового</h2>
 <div class="card" style="border-color:#ff5c7c;background:linear-gradient(135deg,rgba(255,92,124,0.08),transparent)">
   <h3>v1.1.1 <span class="badge" style="background:#ff5c7c">Безопасность пакетов</span></h3>
