@@ -9,7 +9,7 @@ app.имя("SkyForge — документация")
     app.отладка(истина)
 }
 
-пусть ВЕРСИЯ = "1.1.2"
+пусть ВЕРСИЯ = "1.1.2.5"
 пусть РЕПО = "https://github.com/skytech-alt/SkyForge-Docs"
 пусть ПИПИ = "https://pypi.org/project/skyforge-lang/"
 
@@ -501,7 +501,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
             ctx.fillText('успешно освоил(а) полный 10-главный курс программирования', w / 2, 455);
             ctx.fillText('на русскоязычном языке SkyForge (от основ до REST API)', w / 2, 495);
             ctx.fillStyle = '#ffd700'; ctx.font = 'bold 24px monospace';
-            ctx.fillText('★ 10 / 10 ГЛАВ ВЫПОЛНЕНО · SKYFORGE v1.1.2 ★', w / 2, 575);
+            ctx.fillText('★ 10 / 10 ГЛАВ ВЫПОЛНЕНО · SKYFORGE v1.1.2.5 ★', w / 2, 575);
             var dt = new Date().toLocaleDateString('ru-RU');
             ctx.fillStyle = '#8b93a7'; ctx.font = '22px sans-serif';
             ctx.fillText('Дата выдачи: ' + dt + '   |   skyforge-docs' + 'about:sanitized', w / 2, 690);
@@ -1337,7 +1337,7 @@ app.<span class="fn">запустить</span>(<span class="num">8000</span>)</c
 
 <h2>Что нового</h2>
 <div class="card" style="border-color:#a592ff;background:linear-gradient(135deg,rgba(165,146,255,0.12),transparent)">
-  <h3>v1.1.2 <span class="badge">Актуальный релиз</span></h3>
+  <h3>v1.1.2.5 <span class="badge">Актуальный релиз</span></h3>
   <ul style="margin-bottom:0">
     <li><strong>🗄 ORM и управление ресурсами</strong> — добавлено явное закрытие соединений БД (<code>бд_закрыть</code>) и устранены утечки файловых дескрипторов</li>
     <li><strong>🔐 Сессии и веб-ядро</strong> — исправлена логика работы сессий, cookie и обработки запросов в веб-фреймворке</li>
@@ -1632,7 +1632,7 @@ app.маршрут("/установка", "GET", функция(з) {
 
 <h2>Проверка</h2>
 <pre><code>SkyForge version
-<span class="cmt"># SkyForge 1.1.2</span>
+<span class="cmt"># SkyForge 1.1.2.5</span>
 <span class="cmt"># Python: 3.12.0</span>
 <span class="cmt"># Платформа: win32</span></code></pre>
 
@@ -3621,7 +3621,7 @@ app.маршрут("/дорожная-карта", "GET", функция(з) {
 <h1>Дорожная карта</h1>
 <p class="subtitle">Что уже сделано и что в планах.</p>
 
-<h2>Готово (v1.1.2)</h2>
+<h2>Готово (v1.1.2.5)</h2>
 <div class="card">
 <ul style="margin-bottom:0">
   <li>✅ Лексер, парсер, интерпретатор на Python</li>
