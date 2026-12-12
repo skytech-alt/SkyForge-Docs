@@ -6,7 +6,7 @@
 > ORM, AutoREST (генератор CRUD-API из схемы БД), тесты и LSP-сервер
 > для VS Code.
 
-Версия: 1.1.2
+Версия: 1.1.2.5
 Установка: pip install skyforge-lang
 Документация: https://skyforge-docs.onrender.com/
 Исходники: https://github.com/skytech-alt/SkyForge-Docs
@@ -155,7 +155,7 @@ HTTP: http_запрос, http_json, http_post, http_post_json
 - llms-full.txt: https://skyforge-docs.onrender.com/llms-full.txt
 - SKYFORGE_CONTEXT.md: https://github.com/skytech-alt/SkyForge-Docs/blob/main/SKYFORGE_CONTEXT.md
 
-## Новое в v1.1.2
+## Новое в v1.1.2.5
 - Оператор конвейера `|>` (передача результата слева первым аргументом в функцию справа).
 - Оператор объединения с пустотой `??` (возвращает правый операнд, если левый равен `ничего`).
 - Встроенная функция `загрузить_env(путь = ".env")` для загрузки переменных окружения из `.env`.
